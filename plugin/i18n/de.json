@@ -1,0 +1,5 @@
+{
+  "speedtest.config.ping_minutes": "Intervall der Latenzmessung (Ping) in Minuten (1–1440)",
+  "speedtest.config.full_test_hours": "Intervall des vollständigen Speedtests (Download und Upload) in Stunden (0–168, 0 = aus). Achtung: Ein vollständiger Test überträgt je nach Anschluss mehrere hundert Megabyte.",
+  "speedtest.config.server_id": "Feste Speedtest.net-Server-ID (optional). Leer: Das Plugin wählt aus der Liste in der Nähe den Server mit der niedrigsten Latenz."
+}

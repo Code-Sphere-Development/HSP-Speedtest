@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "ping_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440,
+      "default": 5,
+      "title": "speedtest.config.ping_minutes"
+    },
+    "full_test_hours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 168,
+      "default": 0,
+      "title": "speedtest.config.full_test_hours"
+    },
+    "server_id": {
+      "type": "string",
+      "title": "speedtest.config.server_id"
+    }
+  }
+}
