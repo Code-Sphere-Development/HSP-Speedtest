@@ -84,7 +84,7 @@ func TestPluginFiles(t *testing.T) {
 	if err := yaml.Unmarshal(raw, &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.ID != "speedtest" || m.Version != "0.1.0" || m.Protocol != 1 || m.Executable != "plugin-speedtest" ||
+	if m.ID != "speedtest" || m.Version != "0.1.1" || m.Protocol != 1 || m.Executable != "plugin-speedtest" ||
 		len(m.Provides) != 0 || m.Name["de"] != "Speedtest" || m.Name["en"] != "Speedtest" {
 		t.Fatalf("manifest: %+v", m)
 	}
