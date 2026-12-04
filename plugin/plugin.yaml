@@ -1,5 +1,6 @@
 id: speedtest
 name: {de: Speedtest, en: Speedtest}
+logo: ui/logo.svg   # Simple Icons (CC0), Marke des jeweiligen Inhabers
 version: 0.1.0
 protocol: 1
 executable: plugin-speedtest   # built by `make build` (go build .)
