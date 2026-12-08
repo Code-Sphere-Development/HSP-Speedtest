@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"sync"
 	"time"
 
@@ -23,6 +24,7 @@ type handler struct {
 	stop       context.CancelFunc // of the measurement loop
 	done       chan struct{}      // closed when the loop has ended
 	locale     string             // system language from Welcome ("" means German)
+	dataDir    string             // private data dir of the plugin ("" means none)
 
 	// Seams (zero values select the real ones).
 	newMeasurer func() measurer
@@ -58,6 +60,7 @@ func (h *handler) measurer() measurer {
 func (h *handler) Start(ctx context.Context, c *pluginsdk.Client, raw json.RawMessage) error {
 	h.mu.Lock()
 	h.locale = c.Locale()
+	h.dataDir = os.Getenv(pluginsdk.EnvData)
 	h.mu.Unlock()
 	return h.start(ctx, c, raw)
 }
@@ -89,9 +92,11 @@ func (h *handler) begin(cfg config) {
 	}
 	h.cfg, h.configured = cfg, true
 	h.sess = newSession(h.measurer(), h.out, h.locale, cfg, h.clock)
+	h.sess.store = resultStore{dir: h.dataDir}
 	if err := h.out.UpsertDevice(h.sess.device()); err != nil {
 		h.out.Logf("warn", "reporting the device failed: %v", err)
 	}
+	h.sess.announce()
 	if h.manual {
 		return
 	}

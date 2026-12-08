@@ -83,6 +83,9 @@ type session struct {
 	sentSrv  string
 	sentISP  string
 	failing  map[string]bool // kind -> a failure was logged and no success since
+
+	store resultStore // last full-test result (zero dir: not persisted)
+	last  fullResult
 }
 
 func newSession(m measurer, out sink, locale string, cfg config, now func() time.Time) *session {
@@ -116,6 +119,44 @@ func (s *session) device() pluginsdk.Device {
 		{ExternalID: capID(keyRunFull), Key: keyRunFull, Name: text(s.locale, keyRunFull), Type: pluginsdk.TypeButton},
 	}
 	return d
+}
+
+// announce is called once per session after the device was announced. The
+// core marks every capability unavailable when a plugin session ends, so:
+//   - the two buttons are reported Available (without a payload) at once;
+//     they never get another state, so without this they stay unpressable;
+//   - the last full-test result is read from the data dir and re-reported.
+//     Without a stored result download and upload are not reported at all
+//     (unknown until the first full test); nothing ever reports them
+//     Unavailable just because the full test is off.
+func (s *session) announce() {
+	s.report(keyRunPing, pluginsdk.Available, "", nil)
+	s.report(keyRunFull, pluginsdk.Available, "", nil)
+	r, ok := s.store.load()
+	if !ok {
+		return
+	}
+	s.last = r
+	if r.Download != nil {
+		s.reportValue(keyDownload, *r.Download)
+	}
+	if r.Upload != nil {
+		s.reportValue(keyUpload, *r.Upload)
+	}
+}
+
+// remember keeps a successful direction (also on disk) for the next start.
+func (s *session) remember(key string, mbit float64, server string) {
+	at := s.now().UTC().Format(time.RFC3339)
+	if key == keyDownload {
+		s.last.Download, s.last.DownloadAt = &mbit, at
+	} else {
+		s.last.Upload, s.last.UploadAt = &mbit, at
+	}
+	s.last.Server = server
+	if err := s.store.save(s.last); err != nil && s.store.dir != "" {
+		s.out.Logf("warn", "saving the last speed test failed: %v", err)
+	}
 }
 
 // run measures until ctx ends: a ping run at once, then every ping interval,
@@ -342,11 +383,17 @@ func (s *session) fullRound(parent context.Context) {
 			return
 		}
 		if err != nil {
+			// A failed direction keeps the last good value (reported and
+			// stored): one failed run says little about the line, and an
+			// unavailable sensor would hide the last known speed. The
+			// failure is logged once until the next success.
 			s.noteFailure(d.kind, err)
 			continue
 		}
 		s.noteSuccess(d.kind)
-		s.reportValue(d.key, roundTenth(mbit))
+		mbit = roundTenth(mbit)
+		s.reportValue(d.key, mbit)
+		s.remember(d.key, mbit, serverText(sv))
 	}
 	if parent.Err() == nil {
 		s.reportLast()
